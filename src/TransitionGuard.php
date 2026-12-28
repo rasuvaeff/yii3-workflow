@@ -65,6 +65,10 @@ abstract class TransitionGuard
         return [];
     }
 
-    /** The actual check: inspect the event, add blockers or set it blocked. */
+    /**
+     * The actual check: inspect the event, add blockers or set it blocked.
+     *
+     * @param GuardEvent<object> $event
+     */
     abstract protected function guard(GuardEvent $event): void;
 }

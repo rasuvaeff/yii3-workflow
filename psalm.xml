@@ -4,6 +4,19 @@
     findUnusedCode="false"
     resolveFromConfigFile="true"
 >
+    <!--
+        symfony/workflow 8.1 ships GuardEvent as `@template T of object` with no
+        default, so a signature naming the bare class is a MissingTypeArguments
+        under Psalm >= 7.46; 6.4/7.4 declare no template at all, so the same
+        signature may not carry a type argument there (TooManyTemplateParams).
+        The stub carries the default Symfony itself added in 8.2 — every
+        supported version then reads the same. It is a Psalm-only overlay and
+        is never autoloaded.
+    -->
+    <stubs>
+        <file name="stubs/GuardEvent.php"/>
+    </stubs>
+
     <projectFiles>
         <directory name="src"/>
         <ignoreFiles>
