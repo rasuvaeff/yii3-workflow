@@ -113,6 +113,14 @@ Or with Make: `make build`, `make cs-fix`, `make psalm`, `make test`,
 - `config/di.php` is covered by neither psalm (src-only), nor cs, nor the type
   checker — `tests/ConfigWiringTest.php` exercises it inside the build gate.
   Keep that test in sync with the definitions.
+- **`stubs/GuardEvent.php` is a Psalm-only overlay, never autoloaded.**
+  symfony/workflow 8.1 ships `GuardEvent` as `@template T of object` with no
+  default: under Psalm >= 7.46 a bare `GuardEvent` in a signature is
+  `MissingTypeArguments` on PHP 8.4/8.5, while 6.4/7.4 (PHP 8.3) declare no
+  template and reject a type argument (`TooManyTemplateParams`). The stub
+  carries the default Symfony added in 8.2, so every supported version reads
+  the same, and `TransitionGuard::guard()` is typed `GuardEvent<object>`. Drop
+  the stub together with support for `symfony/workflow` < 8.2, not before.
 - Benchmarks separate the cold path (building a workflow: parsing + validation)
   from the hot path (`apply`/`can` on a prebuilt one) and share the workflow via
   a static. Merging them would hide the hot path behind construction cost.
