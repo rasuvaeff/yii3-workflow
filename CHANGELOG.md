@@ -5,8 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 1.2.0 — 2026-12-31
 
+- **Fixed:** a transition applied by an event listener no longer takes the idempotency key of the `applyOnce()` call it runs in. One of the two records was refused as a duplicate, `applyOnce()` returned `false`, the caller did not save the subject, and every retry was skipped although the history said the transition had happened (#24).
+- Added `IdempotencyContext::keyFor()` and the optional `$owner` of `during()`. A custom audit listener should call `keyFor()` instead of `current()`.
 - **Fixed:** the package analyses clean under Psalm >= 7.46 on every supported `symfony/workflow` version. 7.46 made a generic named without type arguments in a signature an error, and `GuardEvent` is generic without a default in symfony/workflow 8.1 but declares no template at all in 6.4/7.4; `psalm.xml` now overlays the class with the default Symfony added in 8.2 (`stubs/GuardEvent.php`, Psalm-only, never autoloaded) and `TransitionGuard::guard()` is typed `GuardEvent<object>`. No runtime change.
 
 ## 1.1.1 — 2026-11-21

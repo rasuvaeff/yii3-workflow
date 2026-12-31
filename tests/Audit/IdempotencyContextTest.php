@@ -42,6 +42,25 @@ final class IdempotencyContextTest
         Assert::null($context->current());
     }
 
+    public function aKeyWithAnOwnerIsForThatTransitionOnly(): void
+    {
+        $context = new IdempotencyContext();
+        $subject = new \stdClass();
+
+        $keys = $context->during('req-1', static fn(): array => [
+            $context->current(),
+            $context->keyFor('order', $subject, 'pay'),
+            $context->keyFor('invoice', $subject, 'pay'),
+            $context->keyFor('order', new \stdClass(), 'pay'),
+            $context->keyFor('order', $subject, 'ship'),
+            $context->during('req-2', static fn(): ?string => $context->keyFor('order', $subject, 'ship')),
+            $context->keyFor('order', $subject, 'ship'),
+        ], ['order', $subject, 'pay']);
+
+        Assert::same($keys, ['req-1', 'req-1', null, null, null, 'req-2', null]);
+        Assert::null($context->keyFor('order', $subject, 'pay'));
+    }
+
     public function clearsTheKeyWhenTheOperationThrows(): void
     {
         $context = new IdempotencyContext();

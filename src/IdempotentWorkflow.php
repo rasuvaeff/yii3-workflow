@@ -42,6 +42,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  * the same subject with a different transition is reported as a replay
  * (`false`), so keys must be unique per operation.
  *
+ * The key belongs to the transition it was given for. A transition a listener
+ * applies meanwhile is recorded without a key, unless it brings its own.
+ *
  * Every skipped replay is also dispatched as a {@see TransitionReplayed} event
  * when a PSR-14 dispatcher is bound, so replays can be counted and logged
  * instead of disappearing into a `false` return value.
@@ -106,6 +109,7 @@ final readonly class IdempotentWorkflow
             $this->idempotency->during(
                 $idempotencyKey,
                 fn(): Marking => $this->apply($subject, $transitionName, $context),
+                [$this->name(), $subject, $transitionName],
             );
         } catch (DuplicateIdempotencyKey) {
             // A concurrent request recorded the same key between our lookup and

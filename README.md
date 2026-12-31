@@ -146,6 +146,10 @@ cannot honour — no `TransitionLog`, no `IdempotencyContext`, or an
 `AuditListener` that never recorded the key — with a `LogicException` instead of
 silently applying without protection.
 
+The key belongs to the transition it was given for. A listener may apply a
+further transition of the same subject (ship as soon as the order is paid): it
+is recorded without a key, unless it brings its own.
+
 With a persistent log the audit row is written inside `apply()`: run
 `applyOnce()` and your `save()` in **one database transaction**. Otherwise a
 failed save burns the key — the log says the transition happened, the entity
