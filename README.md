@@ -148,7 +148,9 @@ silently applying without protection.
 
 The key belongs to the transition it was given for. A listener may apply a
 further transition of the same subject (ship as soon as the order is paid): it
-is recorded without a key, unless it brings its own.
+is recorded without a key, unless it brings its own. Only the same transition of
+the same subject (a loop in the graph) still gets the key: give that call a key
+of its own, or make it after `applyOnce()` returned.
 
 With a persistent log the audit row is written inside `apply()`: run
 `applyOnce()` and your `save()` in **one database transaction**. Otherwise a

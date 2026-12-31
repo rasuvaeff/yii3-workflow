@@ -36,7 +36,8 @@ composer require rasuvaeff/yii3-workflow
   the same subject with a different transition returns false (replay). Keys
   must be unique per operation.
 - A transition a listener applies while `applyOnce()` runs does not get that
-  call's key: it is recorded without one, unless it brings its own.
+  call's key: it is recorded without one, unless it brings its own. Exception:
+  the SAME transition of the same subject; give it its own key.
 - `TransitionLog::append()` MUST throw `DuplicateIdempotencyKey` when the
   (workflow, subject, key) triple already exists — a storage backend should back
   that with a unique constraint. `applyOnce()` catches it and returns false: the

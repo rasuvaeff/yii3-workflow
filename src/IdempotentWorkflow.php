@@ -43,7 +43,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  * (`false`), so keys must be unique per operation.
  *
  * The key belongs to the transition it was given for. A transition a listener
- * applies meanwhile is recorded without a key, unless it brings its own.
+ * applies meanwhile is recorded without a key, unless it brings its own. Only
+ * the same transition of the same subject still gets the key: give that call a
+ * key of its own, or make it after `applyOnce()` returned.
  *
  * Every skipped replay is also dispatched as a {@see TransitionReplayed} event
  * when a PSR-14 dispatcher is bound, so replays can be counted and logged

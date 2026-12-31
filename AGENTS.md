@@ -95,7 +95,9 @@ Or with Make: `make build`, `make cs-fix`, `make psalm`, `make test`,
   another one while `applyOnce()` runs, so `AuditListener` asks
   `IdempotencyContext::keyFor()`, not `current()`: given to both, one record was
   refused, `applyOnce()` said `false` and the subject was never saved. A key set
-  by hand with `during()` and no owner still reaches every transition.
+  by hand with `during()` and no owner still reaches every transition. Not
+  covered, only documented: a nested call of the same transition on the same
+  subject still gets the key.
 - Every skipped replay dispatches `Audit\TransitionReplayed` to the app's
   PSR-14 dispatcher (when bound); `storageDecided` distinguishes the pre-flight
   hit from a race the unique constraint decided. Keep the dispatch on BOTH
