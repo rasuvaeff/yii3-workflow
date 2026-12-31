@@ -35,6 +35,8 @@ composer require rasuvaeff/yii3-workflow
 - A key is scoped to (workflow, subject), NOT to a transition: reusing a key on
   the same subject with a different transition returns false (replay). Keys
   must be unique per operation.
+- A transition a listener applies while `applyOnce()` runs does not get that
+  call's key: it is recorded without one, unless it brings its own.
 - `TransitionLog::append()` MUST throw `DuplicateIdempotencyKey` when the
   (workflow, subject, key) triple already exists — a storage backend should back
   that with a unique constraint. `applyOnce()` catches it and returns false: the
@@ -220,7 +222,10 @@ final class DuplicateIdempotencyKey extends \RuntimeException
 final class IdempotencyContext
 {
     public function current(): ?string;
-    public function during(?string $key, callable $operation): mixed;
+    // null when the current key was given for another workflow, subject or transition
+    public function keyFor(string $workflow, object $subject, string $transition): ?string;
+    /** @param array{string, object, string}|null $owner workflow name, subject, transition */
+    public function during(?string $key, callable $operation, ?array $owner = null): mixed;
 }
 ```
 

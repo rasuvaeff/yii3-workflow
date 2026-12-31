@@ -61,14 +61,16 @@ final readonly class AuditListener
             return;
         }
 
+        $workflow = $event->getWorkflowName();
+
         $this->log->append(new TransitionRecord(
-            workflow: $event->getWorkflowName(),
+            workflow: $workflow,
             subjectId: $subject->workflowSubjectId(),
             transition: $transition->getName(),
             from: $this->places($transition->getFroms()),
             to: $this->places($transition->getTos()),
             at: $this->clock->now(),
-            idempotencyKey: $this->idempotency->current(),
+            idempotencyKey: $this->idempotency->keyFor($workflow, $subject, $transition->getName()),
         ));
     }
 }

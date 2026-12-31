@@ -16,10 +16,13 @@ use Rasuvaeff\Yii3Workflow\Tests\Support\Definitions;
 use Rasuvaeff\Yii3Workflow\Tests\Support\Order;
 use Rasuvaeff\Yii3Workflow\Tests\Support\OrderStatus;
 use Rasuvaeff\Yii3Workflow\WorkflowFactory;
+use Symfony\Component\Workflow\Event\CompletedEvent;
+use Symfony\Component\Workflow\Event\EnteredEvent;
 use Symfony\Component\Workflow\Transition;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Testo\Assert;
 use Testo\Codecov\Covers;
+use Testo\Data\DataProvider;
 use Testo\Expect;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
@@ -107,6 +110,57 @@ final class IdempotentWorkflowTest
             ->withMessageContaining('no TransitionLog is bound, so replay protection would silently do nothing');
 
         $bare->applyOnce(new Order(), 'pay', 'req-1');
+    }
+
+    /**
+     * A listener ships the order as soon as it is paid. The key belongs to
+     * `pay`: given to `ship` as well, one of the two was refused as a replay.
+     *
+     * @param class-string $event
+     * @param \Closure(IdempotentWorkflow, Order): mixed $ship
+     */
+    #[DataProvider('nestedTransitionProvider')]
+    public function aTransitionAppliedByAListenerDoesNotTakeTheKey(string $event, \Closure $ship, ?string $shipKey): void
+    {
+        $workflow = null;
+        $dispatcher = new SimpleEventDispatcher(static function (object $dispatched) use (&$workflow, $event, $ship): void {
+            if ($dispatched instanceof $event && $dispatched->getTransition()?->getName() === 'pay') {
+                $ship($workflow, $dispatched->getSubject());
+            }
+        });
+        $workflow = (new WorkflowFactory(
+            clock: Clocks::frozen(),
+            dispatcher: $dispatcher,
+            log: $this->log,
+        ))->create('order', Definitions::order());
+        $order = new Order();
+
+        Assert::true($workflow->applyOnce($order, 'pay', 'req-1'));
+        Assert::same($order->status(), OrderStatus::Shipped);
+
+        $keys = array_column(array_map(
+            static fn(TransitionRecord $record): array => $record->toArray(),
+            $this->log->all(),
+        ), 'idempotencyKey', 'transition');
+        ksort($keys);
+        Assert::same($keys, ['pay' => 'req-1', 'ship' => $shipKey]);
+        Assert::false($workflow->applyOnce(new Order(), 'pay', 'req-1'));
+    }
+
+    public static function nestedTransitionProvider(): iterable
+    {
+        $ways = [
+            'apply()' => [static fn(IdempotentWorkflow $w, Order $o): mixed => $w->apply($o, 'ship'), null],
+            'applyOnce() without a key' => [static fn(IdempotentWorkflow $w, Order $o): mixed => $w->applyOnce($o, 'ship'), null],
+            'applyOnce() with its own key' => [static fn(IdempotentWorkflow $w, Order $o): mixed => $w->applyOnce($o, 'ship', 'req-2'), 'req-2'],
+            'the wrapped workflow' => [static fn(IdempotentWorkflow $w, Order $o): mixed => $w->workflow()->apply($o, 'ship'), null],
+        ];
+
+        foreach ([EnteredEvent::class, CompletedEvent::class] as $event) {
+            foreach ($ways as $name => [$ship, $key]) {
+                yield $name . ' on ' . $event => [$event, $ship, $key];
+            }
+        }
     }
 
     public function withoutAKeyALoglessWorkflowStillApplies(): void

@@ -6,7 +6,7 @@ namespace Rasuvaeff\Yii3Workflow\Audit;
 
 /**
  * Carries the current idempotency key from the caller down to
- * {@see AuditSubscriber}.
+ * {@see AuditListener}.
  *
  * Workflow events do not forward the `$context` array of `apply()` in a form a
  * subscriber can rely on across Symfony versions, so the key travels in this
@@ -19,27 +19,46 @@ final class IdempotencyContext
 {
     private ?string $key = null;
 
+    /** @var array{string, object, string}|null workflow, subject and transition the key was given for */
+    private ?array $owner = null;
+
     public function current(): ?string
     {
         return $this->key;
     }
 
     /**
+     * The current key, if it was given for this very transition. A transition
+     * a listener applies while the outer call still runs gets null: the key of
+     * that call is not its key.
+     */
+    public function keyFor(string $workflow, object $subject, string $transition): ?string
+    {
+        return $this->owner === null || $this->owner === [$workflow, $subject, $transition] ? $this->key : null;
+    }
+
+    /**
      * @template T
      *
      * @param callable(): T $operation
+     * @param array{string, object, string}|null $owner workflow name, subject and transition the
+     *                                                  key belongs to; null gives it to every
+     *                                                  transition applied during the operation
      *
      * @return T
      */
-    public function during(?string $key, callable $operation): mixed
-    {
-        $previous = $this->key;
-        $this->key = $key;
+    public function during(
+        ?string $key,
+        callable $operation,
+        ?array $owner = null,
+    ): mixed {
+        $previous = [$this->key, $this->owner];
+        [$this->key, $this->owner] = [$key, $owner];
 
         try {
             return $operation();
         } finally {
-            $this->key = $previous;
+            [$this->key, $this->owner] = $previous;
         }
     }
 }

@@ -91,6 +91,11 @@ Or with Make: `make build`, `make cs-fix`, `make psalm`, `make test`,
   it to save a query.
 - An idempotency key is scoped to (workflow, subject), not to a transition:
   the same key with a different transition is reported as a replay (`false`).
+- The key belongs to the transition it was given for. A listener may apply
+  another one while `applyOnce()` runs, so `AuditListener` asks
+  `IdempotencyContext::keyFor()`, not `current()`: given to both, one record was
+  refused, `applyOnce()` said `false` and the subject was never saved. A key set
+  by hand with `during()` and no owner still reaches every transition.
 - Every skipped replay dispatches `Audit\TransitionReplayed` to the app's
   PSR-14 dispatcher (when bound); `storageDecided` distinguishes the pre-flight
   hit from a race the unique constraint decided. Keep the dispatch on BOTH
